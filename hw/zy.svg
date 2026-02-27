@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="210mm"
+   height="297mm"
+   viewBox="0 0 210 297"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.2 (ebf0e940, 2025-05-08)"
+   sodipodi:docname="zy.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="0.26728901"
+     inkscape:cx="355.42053"
+     inkscape:cy="729.5474"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       style="fill:#fce94f;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+       id="rect1"
+       width="74"
+       height="11"
+       x="69"
+       y="143.5" />
+    <g
+       inkscape:label="Hershey Text"
+       style="fill:none;stroke:#000000;stroke-linecap:round;stroke-linejoin:round"
+       id="g12"
+       transform="translate(-2.8944763,18.622765)">
+      <g
+         transform="translate(73.962,133.66)"
+         id="g11">
+        <path
+           d="M 509,10 H 111 v 4 l 387,652 v 4 H 110"
+           style="stroke-width:0.2832in"
+           transform="scale(0.00965519,-0.00965519)"
+           id="path1" />
+        <path
+           d="M 285,0 V 296 M 50,680 285,296 525,680"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,5.88001,0)"
+           id="path2" />
+        <path
+           d="M 140,0 V 680 M 527,0 191,359 503,680"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,11.4317,0)"
+           id="path3" />
+        <path
+           d="M 458,10 H 140 v 670"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,17.0028,0)"
+           id="path4" />
+        <path
+           d="M 357,680 C 168,680 95,501 95,341 95,207 147,0 358,0 569,0 621,207 621,341 621,501 548,680 359,680"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,21.9076,0)"
+           id="path5" />
+        <path
+           d="M 140,0 V 670 H 317 C 458,670 525,594 525,488 525,379 454,316 314,316 H 140"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,28.8207,0)"
+           id="path6" />
+        <path
+           d="M 501,10 H 140 V 670 H 501 M 140,356 h 344"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,34.5173,0)"
+           id="path7" />
+        <path
+           d="m 140,0 v 675 h 4 L 596,5 h 4 l -1,675"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,40.2235,0)"
+           id="path8" />
+        <path
+           d="m 722,0 v 675 h -4 L 433,30 h -4 L 144,675 h -4 V 0"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,50.458,0)"
+           id="path9" />
+        <path
+           d="M 140,0 V 680 M 527,0 191,359 503,680"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,58.7808,0)"
+           id="path10" />
+        <path
+           d="m 140,0 v 680 m 1,0 h -2"
+           style="stroke-width:0.2832in"
+           transform="matrix(0.00965519,0,0,-0.00965519,67.4415,0)"
+           id="path11" />
+      </g>
+    </g>
+  </g>
+</svg>

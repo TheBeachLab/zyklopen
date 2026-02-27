@@ -1,0 +1,24 @@
+# Calibration images (large, sensitive)
+**/uncommited/
+
+# Claude Code
+CLAUDE.md
+.claude/
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# Generated calibration outputs (regenerated from scripts)
+calib/checker/cloud.ply
+calib/checker/disparity.png

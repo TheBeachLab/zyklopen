@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="210mm"
+   height="297mm"
+   viewBox="0 0 210 297"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.2 (ebf0e940, 2025-05-08)"
+   sodipodi:docname="st vinyl.svg"
+   inkscape:export-filename="st vinyl.png"
+   inkscape:export-xdpi="1200"
+   inkscape:export-ydpi="1200"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="3.0999229"
+     inkscape:cx="586.78879"
+     inkscape:cy="565.33664"
+     inkscape:window-width="1440"
+     inkscape:window-height="900"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="g2" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <g
+       id="g2">
+      <rect
+         style="fill:#000000;stroke:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         id="rect1"
+         width="47.199429"
+         height="30.555866"
+         x="131.86819"
+         y="133.48988" />
+      <path
+         style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;stroke-linecap:round;stroke-linejoin:round;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1;fill:#ffffff"
+         d="m 147.44727,137.25 c -6.1984,0 -11.25,5.0516 -11.25,11.25 0,6.1984 5.0516,11.25 11.25,11.25 6.19839,0 11.25,-5.0516 11.25,-11.25 0,-6.1984 -5.05161,-11.25 -11.25,-11.25 z m 0,2.5 c 4.84729,0 8.75,3.9027 8.75,8.75 0,4.8473 -3.90271,8.75 -8.75,8.75 -4.8473,0 -8.75,-3.9027 -8.75,-8.75 0,-4.8473 3.9027,-8.75 8.75,-8.75 z"
+         id="path6" />
+      <path
+         style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;stroke-linecap:round;stroke-linejoin:round;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1;fill:#ffffff"
+         d="m 162.55273,137.25 c -6.19839,0 -11.25,5.0516 -11.25,11.25 0,6.1984 5.05161,11.25 11.25,11.25 6.1984,0 11.25,-5.0516 11.25,-11.25 0,-6.1984 -5.0516,-11.25 -11.25,-11.25 z m 0,2.5 c 4.8473,0 8.75,3.9027 8.75,8.75 0,4.8473 -3.9027,8.75 -8.75,8.75 -4.84729,0 -8.75,-3.9027 -8.75,-8.75 0,-4.8473 3.90271,-8.75 8.75,-8.75 z"
+         id="path6-6" />
+    </g>
+  </g>
+</svg>
