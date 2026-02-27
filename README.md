@@ -8,7 +8,7 @@ Stereo vision system built around a Raspberry Pi and two Camera Module 3 sensors
 
 - Raspberry Pi (with Hailo AI accelerator)
 - 2x Raspberry Pi Camera Module 3 (4608x2592)
-- Laser-cut acrylic stereo rig (~100 mm baseline)
+- CNC-machined POM-C stereo rig (~100 mm baseline)
 - ChArUco / checkerboard calibration targets (A4, 11x8 squares, 24 mm)
 
 Design files for the rig are in `hw/`.
