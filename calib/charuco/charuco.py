@@ -1,150 +1,163 @@
 # charuco.py
-# Stereo calibration with ChArUco (no baseline rescaling). Outputs left.yaml, right.yaml, stereo.yaml.
+# Stereo calibration with the calib.io ChArUco board (A4, 11x8 squares, 24 mm, DICT_4X4).
+# Reads uncommited/left_*.jpg + uncommited/right_*.jpg, writes left.yaml, right.yaml, stereo.yaml.
+# Needs OpenCV >= 4.10 (cv2.aruco.CharucoDetector + CharucoBoard.setLegacyPattern).
 
-import cv2
-import cv2.aruco as aruco
 import glob
-import numpy as np
-import yaml
+import os
 import sys
 
-# ------------ BOARD CONFIG ------------
-BOARD_COLS = 11          # square columns (horizontal)
-BOARD_ROWS = 8           # square rows (vertical)
-SQUARE_LEN = 0.024       # meters (24 mm square side)
-MARKER_LEN = 0.018       # meters (18 mm marker side inside square)
-aruco_dict = aruco.getPredefinedDictionary(aruco.DICT_4X4_1000)
-board = aruco.CharucoBoard_create(BOARD_COLS, BOARD_ROWS, SQUARE_LEN, MARKER_LEN, aruco_dict)
-board.setLegacyPattern(True)
-# ------------ Load images ------------
-left_imgs  = sorted(glob.glob("uncommited/left_*.jpg"))
-right_imgs = sorted(glob.glob("uncommited/right_*.jpg"))
-print(f"[INFO] left imgs={len(left_imgs)}  right imgs={len(right_imgs)}")
-if not left_imgs or not right_imgs:
-    sys.exit("ERROR: Missing images uncommited/left_*.jpg / uncommited/right_*.jpg")
+import cv2
+import numpy as np
+import yaml
 
-# ------------ ChArUco detection ------------
-def detect_charuco(path):
-    img = cv2.imread(path)
-    if img is None: return None, None, None, None
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    corners, ids, _ = aruco.detectMarkers(gray, aruco_dict)
-    if ids is None: return img, gray, None, None
-    aruco.refineDetectedMarkers(gray, board, corners, ids, None)
-    ok, ch_corners, ch_ids = aruco.interpolateCornersCharuco(corners, ids, gray, board)
-    if ch_corners is None or ch_ids is None or len(ch_corners) < 8:
-        return img, gray, None, None
-    cv2.cornerSubPix(gray, ch_corners, (11,11), (-1,-1),
-                     (cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER, 30, 0.001))
-    return img, gray, ch_corners, ch_ids
+# ------------ BOARD CONFIG (must match the printed board) ------------
+BOARD_COLS = 11           # squares, horizontal
+BOARD_ROWS = 8            # squares, vertical
+SQUARE_LEN = 0.024        # m
+MARKER_LEN = 0.018        # m
+LEGACY_PATTERN = True     # calib.io board with an even row count uses the pre-4.7 layout
+NOMINAL_BASELINE = 0.100  # m, rig design value. Only used for a warning.
 
-# ------------ Collect valid pairs ------------
-charuco_L, ids_L, charuco_R, ids_R = [], [], [], []
-img_size = None
+MIN_CORNERS = 12          # per image, and in common per pair
+MIN_PAIRS = 8
+OUTLIER_FACTOR = 2.5      # pair flagged when its error exceeds this x the median
 
-for lpath, rpath in zip(left_imgs, right_imgs):
-    imgL, grayL, cL, idL = detect_charuco(lpath)
-    imgR, grayR, cR, idR = detect_charuco(rpath)
-    if imgL is None or imgR is None:
-        print(f"[SKIP] Could not read {lpath} / {rpath}");
-        continue
+# ------------ OpenCV version check ------------
+aruco = getattr(cv2, "aruco", None)
+if (aruco is None or not hasattr(aruco, "CharucoDetector")
+        or not hasattr(getattr(aruco, "CharucoBoard", None), "setLegacyPattern")):
+    sys.exit(
+        f"ERROR: OpenCV {cv2.__version__} is too old or has no aruco module.\n"
+        "This script needs OpenCV >= 4.10. Update it with:\n"
+        "    python3 -m venv --system-site-packages ~/cv && . ~/cv/bin/activate\n"
+        "    pip install 'opencv-python>=4.10'\n"
+        "then run this script again inside that venv."
+    )
+print(f"[INFO] OpenCV {cv2.__version__}")
+
+dictionary = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
+board = aruco.CharucoBoard((BOARD_COLS, BOARD_ROWS), SQUARE_LEN, MARKER_LEN, dictionary)
+board.setLegacyPattern(LEGACY_PATTERN)
+detector = aruco.CharucoDetector(board)
+board_pts = board.getChessboardCorners()          # (N,3) in metres, indexed by ChArUco id
+
+# ------------ Load image pairs (matched by timestamp) ------------
+def by_stamp(side):
+    out = {}
+    for p in glob.glob(f"uncommited/{side}_*.jpg"):
+        out[os.path.basename(p)[len(side) + 1:-4]] = p
+    return out
+
+lefts, rights = by_stamp("left"), by_stamp("right")
+stamps = sorted(set(lefts) & set(rights))
+print(f"[INFO] left={len(lefts)} right={len(rights)} matched pairs={len(stamps)}")
+if not stamps:
+    sys.exit("ERROR: no matching uncommited/left_<ts>.jpg / uncommited/right_<ts>.jpg pairs")
+
+# ------------ Detection ------------
+def detect(path):
+    gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+    if gray is None:
+        return None, None, None
+    corners, ids, _, _ = detector.detectBoard(gray)
+    if ids is None or len(ids) < MIN_CORNERS:
+        return gray.shape[::-1], None, None
+    return gray.shape[::-1], corners.reshape(-1, 2).astype(np.float32), ids.flatten()
+
+names, obj_pts, img_L, img_R = [], [], [], []
+size = None
+for ts in stamps:
+    sizeL, cL, iL = detect(lefts[ts])
+    sizeR, cR, iR = detect(rights[ts])
+    if sizeL is None or sizeR is None:
+        print(f"[SKIP] {ts}: could not read image"); continue
+    if sizeL != sizeR or (size is not None and sizeL != size):
+        print(f"[SKIP] {ts}: image size {sizeL}/{sizeR} differs"); continue
     if cL is None or cR is None:
-        print(f"[SKIP] Not enough corners in {lpath} / {rpath}")
-        continue
-    if img_size is None: img_size = grayL.shape[::-1]  # (w,h)
-    charuco_L.append(cL); ids_L.append(idL)
-    charuco_R.append(cR); ids_R.append(idR)
-    print(f"[OK] {lpath}: ptsL={len(cL)} ptsR={len(cR)}")
+        print(f"[SKIP] {ts}: board not found (left={'ok' if cL is not None else 'no'}, "
+              f"right={'ok' if cR is not None else 'no'})"); continue
+    common, idxL, idxR = np.intersect1d(iL, iR, return_indices=True)
+    if len(common) < MIN_CORNERS:
+        print(f"[SKIP] {ts}: only {len(common)} corners seen by both cameras"); continue
+    size = sizeL
+    names.append(ts)
+    obj_pts.append(board_pts[common].astype(np.float32))
+    img_L.append(cL[idxL]); img_R.append(cR[idxR])
+    print(f"[OK]   {ts}: {len(common)} common corners")
 
-if len(charuco_L) < 5:
-    sys.exit("ERROR: Too few valid captures (<5).")
+if len(names) < MIN_PAIRS:
+    sys.exit(f"ERROR: only {len(names)} usable pairs, need at least {MIN_PAIRS}.")
 
-print(f"[INFO] Using {len(charuco_L)} pairs")
+# ------------ Calibration ------------
+def calibrate(obj, L, R):
+    rL, mL, dL, _, _, _, _, eL = cv2.calibrateCameraExtended(obj, L, size, None, None)
+    rR, mR, dR, _, _, _, _, eR = cv2.calibrateCameraExtended(obj, R, size, None, None)
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 100, 1e-6)
+    out = cv2.stereoCalibrateExtended(obj, L, R, mL, dL, mR, dR, size, None, None,
+                                      flags=cv2.CALIB_FIX_INTRINSIC, criteria=crit)
+    rS, Rm, T, eS = out[0], out[5], out[6], out[-1]
+    per_pair = np.max(np.column_stack([eL.ravel(), eR.ravel(), eS.max(axis=1)]), axis=1)
+    return dict(rL=rL, rR=rR, rS=rS, mL=mL, dL=dL, mR=mR, dR=dR, R=Rm, T=T, err=per_pair)
 
-# ------------ Per-camera intrinsic calibration ------------
-retL, mtxL, distL, _, _ = aruco.calibrateCameraCharuco(
-    charucoCorners=charuco_L, charucoIds=ids_L, board=board, imageSize=img_size,
-    cameraMatrix=None, distCoeffs=None
-)
-retR, mtxR, distR, _, _ = aruco.calibrateCameraCharuco(
-    charucoCorners=charuco_R, charucoIds=ids_R, board=board, imageSize=img_size,
-    cameraMatrix=None, distCoeffs=None
-)
-print(f"[INFO] Intrinsic L RMS={retL:.3f}  R RMS={retR:.3f}")
+cal = calibrate(obj_pts, img_L, img_R)
+limit = max(OUTLIER_FACTOR * float(np.median(cal["err"])), 1.0)
+bad = [i for i, e in enumerate(cal["err"]) if e > limit]
+if bad and len(names) - len(bad) >= MIN_PAIRS:
+    for i in bad:
+        print(f"[DROP] {names[i]}: reprojection error {cal['err'][i]:.2f} px (limit {limit:.2f})")
+    keep = [i for i in range(len(names)) if i not in bad]
+    names = [names[i] for i in keep]
+    obj_pts = [obj_pts[i] for i in keep]
+    img_L = [img_L[i] for i in keep]; img_R = [img_R[i] for i in keep]
+    cal = calibrate(obj_pts, img_L, img_R)
 
-# ------------ Prepare stereo correspondences ------------
-objpoints, imgpoints_L, imgpoints_R = [], [], []
-for cL, idL, cR, idR in zip(charuco_L, ids_L, charuco_R, ids_R):
-    idsL = idL.flatten(); idsR = idR.flatten()
-    common = np.intersect1d(idsL, idsR)
-    if len(common) < 8: continue
-    ptsL, ptsR, pts3d = [], [], []
-    for cid in common:
-        iL = np.where(idsL == cid)[0][0]; iR = np.where(idsR == cid)[0][0]
-        ptsL.append(cL[iL][0]); ptsR.append(cR[iR][0])
-        pts3d.append(board.chessboardCorners[cid])  # in meters
-    imgpoints_L.append(np.array(ptsL, np.float32))
-    imgpoints_R.append(np.array(ptsR, np.float32))
-    objpoints.append(np.array(pts3d, np.float32))
+print("\n[INFO] Reprojection error per pair (px, worst of left / right / stereo):")
+for n, e in zip(names, cal["err"]):
+    print(f"         {n}: {e:.2f}")
+print(f"[INFO] Pairs used: {len(names)}")
+print(f"[INFO] RMS left={cal['rL']:.3f}  right={cal['rR']:.3f}  stereo={cal['rS']:.3f} px")
 
-if len(objpoints) < 5:
-    sys.exit("ERROR: Insufficient stereo correspondences (<5).")
+R, T = cal["R"], cal["T"]
+baseline = float(np.linalg.norm(T))
+angle = float(np.degrees(np.linalg.norm(cv2.Rodrigues(R)[0])))
+print(f"[INFO] T (m) = {T.flatten()}")
+print(f"[INFO] Baseline = {baseline * 1000:.1f} mm   relative rotation = {angle:.2f} deg")
 
-# ------------ Stereo calibration (R, T, E, F) ------------
-criteria = (cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER, 100, 1e-5)
-retval, _, _, _, _, R, T, E, F = cv2.stereoCalibrate(
-    objectPoints=objpoints,
-    imagePoints1=imgpoints_L, imagePoints2=imgpoints_R,
-    cameraMatrix1=mtxL, distCoeffs1=distL,
-    cameraMatrix2=mtxR, distCoeffs2=distR,
-    imageSize=img_size, criteria=criteria, flags=cv2.CALIB_FIX_INTRINSIC
-)
-print(f"[INFO] Stereo RMS={retval:.3f}")
-print("[INFO] T (m):", T.flatten())
-baseline_est = float(np.linalg.norm(T))
-print(f"[INFO] Estimated baseline = {baseline_est:.4f} m")
+warnings = []
+if cal["rS"] > 1.0:
+    warnings.append(f"stereo RMS {cal['rS']:.2f} px is high (expect < 0.5)")
+if abs(baseline - NOMINAL_BASELINE) > 0.05 * NOMINAL_BASELINE:
+    warnings.append(f"baseline {baseline * 1000:.1f} mm is more than 5 % off the nominal "
+                    f"{NOMINAL_BASELINE * 1000:.0f} mm")
+for w in warnings:
+    print(f"[WARN] {w}")
+if warnings:
+    print("[WARN] Result is suspect: check fixed focus, board flatness and pose variety.")
 
-# ------------ Rectification and projection ------------
-RL, RR, PL, PR, Q, _, _ = cv2.stereoRectify(
-    cameraMatrix1=mtxL, distCoeffs1=distL,
-    cameraMatrix2=mtxR, distCoeffs2=distR,
-    imageSize=img_size, R=R, T=T, alpha=0
-)
+# ------------ Rectification ------------
+RL, RR, PL, PR, Q, _, _ = cv2.stereoRectify(cal["mL"], cal["dL"], cal["mR"], cal["dR"],
+                                            size, R, T, alpha=0)
 
-# ------------ Save ROS2-compatible YAML ------------
+# ------------ Save ROS-compatible YAML ------------
+def cam_yaml(name, K, D, Rr, P):
+    return {
+        "image_width": size[0], "image_height": size[1], "camera_name": name,
+        "camera_matrix": {"rows": 3, "cols": 3, "data": K.flatten().tolist()},
+        "distortion_model": "plumb_bob",
+        "distortion_coefficients": {"rows": 1, "cols": 5, "data": D.flatten()[:5].tolist()},
+        "rectification_matrix": {"rows": 3, "cols": 3, "data": Rr.flatten().tolist()},
+        "projection_matrix": {"rows": 3, "cols": 4, "data": P.flatten().tolist()},
+    }
+
 def dump_yaml(fname, data):
     with open(fname, "w") as f:
         yaml.safe_dump(data, f, sort_keys=False)
 
-left_yaml = {
-    "image_width": img_size[0],
-    "image_height": img_size[1],
-    "camera_name": "left",
-    "camera_matrix": {"rows":3,"cols":3,"data": mtxL.flatten().tolist()},
-    "distortion_model": "plumb_bob",
-    "distortion_coefficients": {"rows":1,"cols":5,"data": distL.flatten().tolist()},
-    "rectification_matrix": {"rows":3,"cols":3,"data": RL.flatten().tolist()},
-    "projection_matrix": {"rows":3,"cols":4,"data": PL.flatten().tolist()}
-}
-right_yaml = {
-    "image_width": img_size[0],
-    "image_height": img_size[1],
-    "camera_name": "right",
-    "camera_matrix": {"rows":3,"cols":3,"data": mtxR.flatten().tolist()},
-    "distortion_model": "plumb_bob",
-    "distortion_coefficients": {"rows":1,"cols":5,"data": distR.flatten().tolist()},
-    "rectification_matrix": {"rows":3,"cols":3,"data": RR.flatten().tolist()},
-    "projection_matrix": {"rows":3,"cols":4,"data": PR.flatten().tolist()}
-}
-stereo_yaml = {
-    "R": R.tolist(),
-    "T": T.tolist(),            # in METERS (from board only)
-    "Q": Q.tolist(),
-    "baseline_est_m": baseline_est
-}
-
-dump_yaml("left.yaml", left_yaml)
-dump_yaml("right.yaml", right_yaml)
-dump_yaml("stereo.yaml", stereo_yaml)
-
+dump_yaml("left.yaml", cam_yaml("left", cal["mL"], cal["dL"], RL, PL))
+dump_yaml("right.yaml", cam_yaml("right", cal["mR"], cal["dR"], RR, PR))
+dump_yaml("stereo.yaml", {
+    "R": R.tolist(), "T": T.tolist(), "Q": Q.tolist(),
+    "baseline_m": baseline, "stereo_rms_px": float(cal["rS"]), "pairs_used": len(names),
+})
 print("Done: left.yaml  right.yaml  stereo.yaml")
